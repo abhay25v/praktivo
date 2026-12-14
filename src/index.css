@@ -54,18 +54,48 @@
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
-  /* Accessible focus indicators */
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
-/* Subtle utility styles */
+/* Refined SaaS architectural dot-grid + soft ambient hero lighting */
 .surface-grid {
-  background-image: radial-gradient(hsl(214 24% 86%) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, hsl(239 84% 58% / 0.11), transparent 70%),
+    radial-gradient(hsl(214 24% 84%) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
 }
 
 .skip-link {
   @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-elevated;
+}
+
+/* Smooth horizontal skills marquee (auto-pauses on hover & reduced motion) */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee {
+    animation: none;
+  }
 }
