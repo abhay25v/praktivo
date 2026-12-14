@@ -3,14 +3,16 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { MailCheck, Lock } from 'lucide-react';
+import { MailCheck, Lock, GraduationCap, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { submitPublicInquiry } from '@/services/api';
 import { loginSchema, registerSchema } from '@/lib/validators';
 import { BRAND } from '@/config/brand';
 import type { z } from 'zod';
@@ -34,7 +36,7 @@ export function LoginPage() {
     try {
       await signIn(values.email, values.password);
       toast.success('Signed in successfully.');
-      navigate(from, { replace: true });
+      navigate(from === '/student' ? '/' : from, { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Sign in failed');
     }
@@ -116,6 +118,11 @@ export function RegisterPage() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
   const [confirmationSent, setConfirmationSent] = useState(false);
+  const [accountType, setAccountType] = useState<'student' | 'mentor'>('student');
+  const [mentorExpertise, setMentorExpertise] = useState('');
+  const [mentorLinkedin, setMentorLinkedin] = useState('');
+  const [mentorExperience, setMentorExperience] = useState('');
+  const [mentorFieldError, setMentorFieldError] = useState('');
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -124,13 +131,47 @@ export function RegisterPage() {
   });
 
   const onSubmit = async (values: RegisterValues) => {
+    setMentorFieldError('');
+    if (accountType === 'mentor') {
+      if (!mentorExpertise.trim()) {
+        setMentorFieldError('Please enter your primary domain or skills.');
+        return;
+      }
+      if (mentorExperience.trim().length < 20) {
+        setMentorFieldError('Please share at least 20 characters about your mentoring experience.');
+        return;
+      }
+    }
+
     try {
       const res = await signUp(values.full_name, values.email, values.password);
+
+      // SECURITY: Account is always created as 'student' in PostgreSQL.
+      // Mentor applicants submit a verified application for admin approval and can track its status.
+      if (accountType === 'mentor') {
+        await submitPublicInquiry({
+          inquiry_type: 'mentor_application',
+          full_name: values.full_name,
+          email: values.email,
+          expertise: mentorExpertise.trim(),
+          linkedin_url: mentorLinkedin.trim() || undefined,
+          message: mentorExperience.trim(),
+        });
+      }
+
       if (res.needsEmailConfirmation) {
         setConfirmationSent(true);
-        toast.success('Account created! Check your email to verify your address.');
+        toast.success(
+          accountType === 'mentor'
+            ? 'Account created & mentor application submitted! Check your email to verify.'
+            : 'Account created! Check your email to verify your address.'
+        );
       } else {
-        toast.success('Welcome to InternBridge!');
+        toast.success(
+          accountType === 'mentor'
+            ? 'Account created & mentor application submitted for admin review!'
+            : 'Welcome to InternBridge!'
+        );
         navigate('/student', { replace: true });
       }
     } catch (err) {
@@ -167,12 +208,57 @@ export function RegisterPage() {
           <div className="mb-3 flex justify-center">
             <BrandLogo />
           </div>
-          <CardTitle className="text-xl">Create your student account</CardTitle>
+          <CardTitle className="text-xl">Create your account</CardTitle>
           <CardDescription>
-            Start applying to structured virtual internships for free
+            Choose whether you are joining as a student or applying to become a mentor
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-5 grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Account type">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={accountType === 'student'}
+              onClick={() => {
+                setAccountType('student');
+                setMentorFieldError('');
+              }}
+              className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors ${
+                accountType === 'student'
+                  ? 'border-primary bg-accent/60 ring-1 ring-primary'
+                  : 'border-border bg-card hover:bg-muted/40'
+              }`}
+            >
+              <GraduationCap
+                className={`h-4 w-4 ${accountType === 'student' ? 'text-primary' : 'text-muted-foreground'}`}
+              />
+              <span className="text-sm font-semibold">Student</span>
+              <span className="text-[11px] text-muted-foreground">
+                Join internships &amp; earn certs
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={accountType === 'mentor'}
+              onClick={() => setAccountType('mentor')}
+              className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors ${
+                accountType === 'mentor'
+                  ? 'border-primary bg-accent/60 ring-1 ring-primary'
+                  : 'border-border bg-card hover:bg-muted/40'
+              }`}
+            >
+              <Users
+                className={`h-4 w-4 ${accountType === 'mentor' ? 'text-primary' : 'text-muted-foreground'}`}
+              />
+              <span className="text-sm font-semibold">Mentor</span>
+              <span className="text-[11px] text-muted-foreground">
+                Apply &amp; track approval
+              </span>
+            </button>
+          </div>
+
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="reg-name">Full Name</Label>
@@ -244,14 +330,64 @@ export function RegisterPage() {
               )}
             </div>
 
+            {accountType === 'mentor' && (
+              <div className="space-y-3 rounded-lg border border-indigo-200 bg-accent/30 p-3.5">
+                <p className="text-xs font-medium text-foreground">
+                  Mentor Application Details (reviewed by an administrator)
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-expertise">Primary Domain / Skills *</Label>
+                  <Input
+                    id="reg-expertise"
+                    value={mentorExpertise}
+                    onChange={(e) => setMentorExpertise(e.target.value)}
+                    placeholder="e.g., React, PostgreSQL, Data Analytics"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-linkedin">LinkedIn URL (optional)</Label>
+                  <Input
+                    id="reg-linkedin"
+                    type="url"
+                    value={mentorLinkedin}
+                    onChange={(e) => setMentorLinkedin(e.target.value)}
+                    placeholder="https://linkedin.com/in/..."
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-experience">Experience &amp; Mentorship Goals *</Label>
+                  <Textarea
+                    id="reg-experience"
+                    rows={3}
+                    value={mentorExperience}
+                    onChange={(e) => setMentorExperience(e.target.value)}
+                    placeholder="Briefly describe your industry experience and weekly availability..."
+                  />
+                </div>
+                {mentorFieldError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {mentorFieldError}
+                  </p>
+                )}
+              </div>
+            )}
+
             <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'Creating account...' : 'Create Free Account'}
+              {form.formState.isSubmitting
+                ? 'Creating account...'
+                : accountType === 'mentor'
+                  ? 'Create Account & Submit Mentor Application'
+                  : 'Create Free Student Account'}
             </Button>
           </form>
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Lock className="h-3.5 w-3.5" />
-            Public registrations create student accounts only.
+            {accountType === 'mentor'
+              ? 'Mentor privileges unlock after administrator approval.'
+              : 'Public registrations create student accounts only.'}
           </p>
 
           <p className="mt-4 text-center text-sm text-muted-foreground">

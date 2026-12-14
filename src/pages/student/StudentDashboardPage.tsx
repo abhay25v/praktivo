@@ -21,6 +21,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { useAuth } from '@/context/AuthContext';
 import {
   fetchAnnouncements,
+  fetchMyMentorApplications,
   fetchPublishedInternships,
   fetchStudentApplications,
   fetchStudentCertificates,
@@ -66,6 +67,12 @@ export function StudentDashboardPage() {
   const { data: announcements = [] } = useQuery({
     queryKey: ['announcements', 'students'],
     queryFn: () => fetchAnnouncements('students'),
+  });
+
+  const { data: myMentorApps = [] } = useQuery({
+    queryKey: ['my-mentor-applications', profile?.email],
+    queryFn: () => fetchMyMentorApplications(profile!.email),
+    enabled: Boolean(profile?.email),
   });
 
   if (loadingEnrollments) return <LoadingState label="Loading your student dashboard..." />;
@@ -116,6 +123,38 @@ export function StudentDashboardPage() {
           </Button>
         </div>
       </div>
+
+      {/* Mentor Application Status Tracker (visible only if this user applied to be a mentor) */}
+      {myMentorApps.length > 0 && (
+        <Card className="border-indigo-200 bg-accent/40">
+          <CardContent className="flex flex-col justify-between gap-3 pt-5 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-foreground">
+                  Mentor Application Status
+                </span>
+                <StatusBadge
+                  status={
+                    myMentorApps[0].status === 'reviewed'
+                      ? 'approved'
+                      : myMentorApps[0].status === 'archived'
+                        ? 'rejected'
+                        : 'under_review'
+                  }
+                />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {myMentorApps[0].status === 'new' &&
+                  `Submitted on ${formatDate(myMentorApps[0].created_at)}. An administrator is reviewing your mentor application. Once approved, sign out and back in to open your Mentor Dashboard.`}
+                {myMentorApps[0].status === 'reviewed' &&
+                  'Your mentor application was approved! Sign out and sign back in to access your Mentor Dashboard.'}
+                {myMentorApps[0].status === 'archived' &&
+                  'Your mentor application was not approved at this time. You can continue using InternBridge as a student.'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Announcements */}
       {announcements.length > 0 && (

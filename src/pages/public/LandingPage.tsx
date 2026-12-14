@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -39,6 +39,7 @@ import {
   fetchPublishedInternships,
   fetchPublishedTestimonials,
 } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
 import { BRAND } from '@/config/brand';
 
 const SKILL_TICKER = [
@@ -132,21 +133,36 @@ const FAQ_ITEMS = [
 export function LandingPage() {
   const [verifyInput, setVerifyInput] = useState('');
   const navigate = useNavigate();
+  const { user, profile, isLoading } = useAuth();
 
   const { data: featured = [] } = useQuery({
     queryKey: ['internships', 'featured'],
     queryFn: () => fetchPublishedInternships({ featuredOnly: true }),
+    enabled: !user,
   });
 
   const { data: freemium } = useQuery({
     queryKey: ['platform_settings', 'freemium'],
     queryFn: fetchFreemiumConfig,
+    enabled: !user,
   });
 
   const { data: testimonials = [] } = useQuery({
     queryKey: ['testimonials', 'published'],
     queryFn: fetchPublishedTestimonials,
+    enabled: !user,
   });
+
+  // Logged-in users go straight to their role dashboard instead of the public marketing page
+  if (!isLoading && user && profile) {
+    const target =
+      profile.role === 'admin'
+        ? '/admin'
+        : profile.role === 'mentor'
+          ? '/mentor'
+          : '/student';
+    return <Navigate to={target} replace />;
+  }
 
   const handleVerifySubmit = (e: React.FormEvent) => {
     e.preventDefault();

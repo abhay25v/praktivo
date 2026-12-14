@@ -325,3 +325,25 @@ export interface AuditLog {
   created_at: string;
   actor?: Pick<Profile, 'full_name' | 'email'> | null;
 }
+
+export interface MentorInquiry {
+  id: string;
+  inquiry_type: 'contact' | 'mentor_application';
+  full_name: string;
+  email: string;
+  subject: string | null;
+  message: string;
+  expertise: string | null;
+  linkedin_url: string | null;
+  status: 'new' | 'reviewed' | 'archived';
+  created_at: string;
+}
+
+export interface CertificateConfig {
+  issuer_name: string;
+  issuer_subtitle: string;
+  id_prefix: string;
+  signatory_name?: string;
+  signatory_title?: string;
+  signature_data_url?: string | null;
+}

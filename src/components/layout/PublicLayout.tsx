@@ -25,6 +25,10 @@ export function PublicLayout() {
         ? '/mentor'
         : '/student';
 
+  const visibleNavItems = user
+    ? NAV_ITEMS.filter((item) => item.to !== '/become-mentor')
+    : NAV_ITEMS;
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <a href="#main-content" className="skip-link">
@@ -48,9 +52,9 @@ export function PublicLayout() {
       <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
         <div className="container flex h-16 items-center justify-between gap-4">
           <div className="flex items-center gap-8">
-            <BrandLogo />
+            <BrandLogo to={user ? dashboardHref : '/'} />
             <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-              {NAV_ITEMS.map((item) => (
+              {visibleNavItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -103,7 +107,7 @@ export function PublicLayout() {
         {mobileOpen && (
           <div className="border-t border-border bg-card px-4 py-4 md:hidden">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) => (
+              {visibleNavItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -178,11 +182,13 @@ export function PublicLayout() {
                     Verify Certificate
                   </Link>
                 </li>
-                <li>
-                  <Link to="/become-mentor" className="hover:text-foreground">
-                    Become a Mentor
-                  </Link>
-                </li>
+                {!user && (
+                  <li>
+                    <Link to="/become-mentor" className="hover:text-foreground">
+                      Become a Mentor
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
 

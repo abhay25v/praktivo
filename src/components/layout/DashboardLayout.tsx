@@ -51,7 +51,6 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { to: '/student/internships', label: 'My Internships', icon: BookOpen },
     { to: '/student/applications', label: 'Applications', icon: FileText },
     { to: '/student/certificates', label: 'Certificates', icon: Award },
-    { to: '/student/profile', label: 'Profile & Resume', icon: User },
   ],
   mentor: [
     { to: '/mentor', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -133,7 +132,7 @@ export function DashboardLayout({ role }: { role: UserRole }) {
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card lg:flex">
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
-          <BrandLogo to="/" />
+          <BrandLogo to={`/${role}`} />
           <Badge variant="outline" className="capitalize">
             {role}
           </Badge>
@@ -182,7 +181,7 @@ export function DashboardLayout({ role }: { role: UserRole }) {
           />
           <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-card shadow-elevated">
             <div className="flex h-16 items-center justify-between border-b border-border px-5">
-              <BrandLogo to="/" />
+              <BrandLogo to={`/${role}`} />
               <button
                 type="button"
                 aria-label="Close sidebar"

@@ -5,6 +5,7 @@ import type {
   ApplicationStatus,
   AuditLog,
   Certificate,
+  CertificateConfig,
   Enrollment,
   FreemiumConfig,
   Internship,
@@ -14,6 +15,7 @@ import type {
   InternshipTask,
   Mentor,
   MentorAssignment,
+  MentorInquiry,
   Notification,
   Profile,
   PublicCertificateVerification,
@@ -207,6 +209,18 @@ export async function verifyCertificatePublic(
   if (error) throw new Error(error.message);
   const rows = (data as PublicCertificateVerification[]) || [];
   return rows[0] || null;
+}
+
+export async function fetchMyMentorApplications(email: string): Promise<MentorInquiry[]> {
+  if (!ENV.isSupabaseConfigured || !email) return [];
+  const { data, error } = await supabase
+    .from('inquiries')
+    .select('*')
+    .eq('inquiry_type', 'mentor_application')
+    .ilike('email', email.trim())
+    .order('created_at', { ascending: false });
+  if (error) return [];
+  return (data as MentorInquiry[]) || [];
 }
 
 export async function submitPublicInquiry(payload: {
@@ -895,29 +909,151 @@ export async function grantUserEntitlementAdmin(
 
 export async function fetchMentorsAndAssignmentsAdmin() {
   ensureConfigured();
-  const [{ data: mentors }, { data: assignments }, { data: enrollments }] = await Promise.all([
-    supabase
-      .from('mentors')
-      .select('*, profile:profiles(id, full_name, email, role)')
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('mentor_assignments')
-      .select(
-        '*, mentor:mentors(*, profile:profiles(id, full_name, email)), internship:internships(id, title), enrollment:enrollments(id, student:profiles!enrollments_student_id_fkey(id, full_name, email))'
-      )
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('enrollments')
-      .select('*, student:profiles!enrollments_student_id_fkey(id, full_name, email), internship:internships(id, title)')
-      .eq('status', 'active')
-      .order('started_at', { ascending: false }),
-  ]);
+  const [{ data: mentors }, { data: assignments }, { data: enrollments }, { data: mentorApplications }] =
+    await Promise.all([
+      supabase
+        .from('mentors')
+        .select('*, profile:profiles(id, full_name, email, role)')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('mentor_assignments')
+        .select(
+          '*, mentor:mentors(*, profile:profiles(id, full_name, email)), internship:internships(id, title), enrollment:enrollments(id, student:profiles!enrollments_student_id_fkey(id, full_name, email))'
+        )
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('enrollments')
+        .select(
+          '*, student:profiles!enrollments_student_id_fkey(id, full_name, email), internship:internships(id, title)'
+        )
+        .eq('status', 'active')
+        .order('started_at', { ascending: false }),
+      supabase
+        .from('inquiries')
+        .select('*')
+        .eq('inquiry_type', 'mentor_application')
+        .order('created_at', { ascending: false }),
+    ]);
 
   return {
     mentors: (mentors as Mentor[]) || [],
     assignments: (assignments as MentorAssignment[]) || [],
     enrollments: (enrollments as Enrollment[]) || [],
+    mentorApplications: (mentorApplications as MentorInquiry[]) || [],
   };
+}
+
+export async function approveMentorApplicationAdmin(inquiry: MentorInquiry, adminId: string) {
+  ensureConfigured();
+  const normalizedEmail = inquiry.email.trim().toLowerCase();
+
+  // Find registered user with matching email
+  const { data: matchedProfile, error: lookupErr } = await supabase
+    .from('profiles')
+    .select('id, email, full_name, role')
+    .ilike('email', normalizedEmail)
+    .maybeSingle();
+
+  if (lookupErr) throw new Error(lookupErr.message);
+
+  if (!matchedProfile) {
+    throw new Error(
+      `No registered account found for ${inquiry.email}. Ask the applicant to sign up first, then click Approve again.`
+    );
+  }
+
+  // Promote role to mentor (if not already admin)
+  if (matchedProfile.role !== 'admin') {
+    await updateUserRoleAdmin(matchedProfile.id, 'mentor');
+  }
+
+  // Create or update mentor record with expertise & bio
+  const expertiseList = (inquiry.expertise || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  await supabase.from('mentors').upsert(
+    {
+      profile_id: matchedProfile.id,
+      headline: expertiseList[0] ? `${expertiseList[0]} Mentor` : 'Program Mentor',
+      expertise: expertiseList,
+      bio: inquiry.message,
+      is_accepting_students: true,
+    },
+    { onConflict: 'profile_id' }
+  );
+
+  // Mark inquiry reviewed
+  const { error: updErr } = await supabase
+    .from('inquiries')
+    .update({ status: 'reviewed' })
+    .eq('id', inquiry.id);
+  if (updErr) throw new Error(updErr.message);
+
+  await supabase.from('notifications').insert({
+    user_id: matchedProfile.id,
+    title: 'Mentor Application Approved',
+    message: 'Your mentor application has been approved. You now have access to the Mentor Dashboard.',
+    type: 'success',
+    link: '/mentor',
+  });
+
+  await supabase.from('audit_logs').insert({
+    actor_id: adminId,
+    actor_role: 'admin',
+    action: 'mentor_application.approved',
+    entity_type: 'inquiry',
+    entity_id: inquiry.id,
+    metadata: { email: inquiry.email, profile_id: matchedProfile.id },
+  });
+}
+
+export async function updateInquiryStatusAdmin(
+  inquiryId: string,
+  status: 'new' | 'reviewed' | 'archived'
+) {
+  ensureConfigured();
+  const { error } = await supabase.from('inquiries').update({ status }).eq('id', inquiryId);
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchCertificateConfig(): Promise<CertificateConfig> {
+  const fallback: CertificateConfig = {
+    issuer_name: 'InternBridge',
+    issuer_subtitle: 'Virtual Internship & Project Evaluation Platform',
+    id_prefix: 'IB-CERT',
+    signatory_name: 'Authorized Signatory',
+    signatory_title: 'Program Evaluation Director',
+    signature_data_url: null,
+  };
+  if (!ENV.isSupabaseConfigured) return fallback;
+  const { data } = await supabase
+    .from('platform_settings')
+    .select('value')
+    .eq('key', 'certificate_config')
+    .maybeSingle();
+  return { ...fallback, ...((data?.value as Partial<CertificateConfig>) || {}) };
+}
+
+export async function saveCertificateConfigAdmin(config: CertificateConfig, adminId: string) {
+  ensureConfigured();
+  const { error } = await supabase.from('platform_settings').upsert({
+    key: 'certificate_config',
+    value: config,
+    description: 'Centralized certificate issuer branding and authorized signature.',
+    updated_by: adminId,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+
+  await supabase.from('audit_logs').insert({
+    actor_id: adminId,
+    actor_role: 'admin',
+    action: 'settings.certificate_signature_updated',
+    entity_type: 'platform_settings',
+    entity_id: 'certificate_config',
+  });
 }
 
 export async function assignMentorAdmin(payload: {

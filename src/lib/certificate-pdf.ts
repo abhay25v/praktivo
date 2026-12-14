@@ -2,7 +2,8 @@ import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { BRAND } from '@/config/brand';
 import { formatDate } from '@/lib/utils';
-import type { Certificate } from '@/types/database';
+import { fetchCertificateConfig } from '@/services/api';
+import type { Certificate, CertificateConfig } from '@/types/database';
 
 export function buildVerificationUrl(verificationId: string): string {
   const base =
@@ -16,7 +17,11 @@ export function buildVerificationUrl(verificationId: string): string {
  * Generates and downloads a professional, verifiable landscape PDF certificate
  * with an embedded QR code pointing to `/verify/:verificationId`.
  */
-export async function downloadCertificatePdf(certificate: Certificate): Promise<void> {
+export async function downloadCertificatePdf(
+  certificate: Certificate,
+  configOverride?: CertificateConfig
+): Promise<void> {
+  const certConfig = configOverride || (await fetchCertificateConfig());
   const verifyUrl = buildVerificationUrl(certificate.verification_id);
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
     width: 240,
@@ -117,16 +122,34 @@ export async function downloadCertificatePdf(certificate: Certificate): Promise<
   const footerY = 445;
 
   // Left signature / issuer block
+  if (certConfig.signature_data_url) {
+    try {
+      const format = certConfig.signature_data_url.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+      doc.addImage(certConfig.signature_data_url, format, 82, footerY - 22, 130, 44);
+    } catch {
+      // Fallback to typographic signature if image fails to decode
+    }
+  } else if (certConfig.signatory_name) {
+    doc.setFont('times', 'italic');
+    doc.setFontSize(20);
+    doc.setTextColor(30, 41, 59);
+    doc.text(certConfig.signatory_name, 78, footerY + 18);
+  }
+
   doc.setDrawColor(148, 163, 184);
   doc.line(74, footerY + 26, 260, footerY + 26);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(15, 23, 42);
-  doc.text(certificate.issuer_name || BRAND.issuerName, 74, footerY + 42);
+  doc.text(certConfig.signatory_name || certificate.issuer_name || BRAND.issuerName, 74, footerY + 42);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('Authorized Program Evaluation Issuer', 74, footerY + 56);
+  doc.text(
+    certConfig.signatory_title || `Authorized Program Evaluation Issuer · ${certificate.issuer_name || BRAND.issuerName}`,
+    74,
+    footerY + 56
+  );
 
   // Center metadata block
   doc.setFont('helvetica', 'bold');
