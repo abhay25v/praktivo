@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
+import { motion, useMotionValue, useScroll, useSpring } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -24,8 +24,8 @@ export function ScrollProgressBar() {
 export function FadeInUp({
   children,
   delay = 0,
-  duration = 0.5,
-  y = 20,
+  duration = 0.55,
+  y = 22,
   className,
 }: {
   children: React.ReactNode;
@@ -86,14 +86,60 @@ export function StaggerItem({
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 22 },
+        hidden: { opacity: 0, y: 24, scale: 0.98 },
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.5, ease: EASE_OUT_EXPO },
+          scale: 1,
+          transition: { duration: 0.52, ease: EASE_OUT_EXPO },
         },
       }}
       className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Magnetic wrapper — gently pulls primary CTAs toward the cursor with spring physics.
+ */
+export function MagneticWrap({
+  children,
+  strength = 0.22,
+  className,
+}: {
+  children: React.ReactNode;
+  strength?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const springX = useSpring(x, { stiffness: 260, damping: 18 });
+  const springY = useSpring(y, { stiffness: 260, damping: 18 });
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    x.set(dx * strength);
+    y.set(dy * strength);
+  };
+
+  const handleLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={{ x: springX, y: springY }}
+      className={cn('inline-block', className)}
     >
       {children}
     </motion.div>
@@ -127,10 +173,10 @@ export function SpotlightCard({
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      whileHover={{ y: -3 }}
+      whileHover={{ y: -4 }}
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       className={cn(
-        'relative overflow-hidden rounded-xl border border-border bg-card shadow-card transition-colors duration-200 hover:border-primary/35 hover:shadow-elevated',
+        'relative overflow-hidden rounded-xl border border-border bg-card shadow-card transition-colors duration-200 hover:border-primary/40 hover:shadow-elevated',
         className
       )}
     >
@@ -139,7 +185,7 @@ export function SpotlightCard({
         className="pointer-events-none absolute -inset-px transition-opacity duration-300"
         style={{
           opacity: hovered ? 1 : 0,
-          background: `radial-gradient(360px circle at ${pos.x}px ${pos.y}px, rgba(79, 70, 229, 0.09), transparent 70%)`,
+          background: `radial-gradient(380px circle at ${pos.x}px ${pos.y}px, rgba(79, 70, 229, 0.11), rgba(13, 148, 136, 0.04) 45%, transparent 72%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>

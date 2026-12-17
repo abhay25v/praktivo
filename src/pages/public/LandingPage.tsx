@@ -12,7 +12,6 @@ import {
   Layers,
   QrCode,
   ShieldCheck,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,12 +27,15 @@ import {
 import { InternshipCard } from '@/components/internships/InternshipCard';
 import {
   FadeInUp,
+  MagneticWrap,
   ScrollProgressBar,
   SpotlightCard,
   StaggerContainer,
   StaggerItem,
 } from '@/components/motion/MotionPrimitives';
+import { HeroMeshCanvas } from '@/components/motion/HeroMeshCanvas';
 import { HeroWorkspacePreview } from '@/components/motion/HeroWorkspacePreview';
+import { InteractiveCertificateCard } from '@/components/motion/InteractiveCertificateCard';
 import {
   fetchFreemiumConfig,
   fetchPublishedInternships,
@@ -175,9 +177,11 @@ export function LandingPage() {
     <div className="overflow-x-clip">
       <ScrollProgressBar />
 
-      {/* Hero Section */}
-      <section className="surface-grid relative border-b border-border bg-card">
-        <div className="container py-16 md:py-24">
+      {/* Interactive Constellation + 3D Showcase Hero */}
+      <section className="surface-grid relative overflow-hidden border-b border-border bg-card">
+        <HeroMeshCanvas />
+
+        <div className="container relative z-10 py-16 md:py-24">
           <div className="mx-auto max-w-3xl text-center">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -185,19 +189,19 @@ export function LandingPage() {
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             >
               <Badge
-                variant="default"
-                className="mb-5 border border-primary/20 bg-primary/10 px-3.5 py-1 text-primary shadow-subtle"
+                variant="outline"
+                className="mb-5 border-border bg-card/90 px-3.5 py-1 text-foreground shadow-subtle backdrop-blur"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-success" />
                 Project-Based Virtual Internships
               </Badge>
             </motion.div>
 
             <motion.h1
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-              className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl sm:leading-[1.12]"
+              className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl sm:leading-[1.1]"
             >
               Build practical skills through{' '}
               <span className="bg-gradient-to-r from-primary via-indigo-500 to-teal-600 bg-clip-text text-transparent">
@@ -223,13 +227,15 @@ export function LandingPage() {
               transition={{ duration: 0.5, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
             >
-              <Button asChild size="lg" className="group w-full shadow-elevated sm:w-auto">
-                <Link to="/internships">
-                  Explore Internships
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="w-full bg-card sm:w-auto">
+              <MagneticWrap>
+                <Button asChild size="lg" className="btn-shimmer group w-full shadow-elevated sm:w-auto">
+                  <Link to="/internships">
+                    Explore Internships
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </Link>
+                </Button>
+              </MagneticWrap>
+              <Button asChild variant="outline" size="lg" className="w-full bg-card/85 backdrop-blur sm:w-auto">
                 <Link to="/become-mentor">Become a Mentor</Link>
               </Button>
             </motion.div>
@@ -245,7 +251,7 @@ export function LandingPage() {
             </motion.p>
           </div>
 
-          {/* Interactive SaaS Workspace Preview */}
+          {/* 3D Tilt Interactive Product Showcase (Student / Mentor / QR Tabs) */}
           <HeroWorkspacePreview />
         </div>
       </section>
@@ -315,7 +321,7 @@ export function LandingPage() {
         )}
       </section>
 
-      {/* How It Works */}
+      {/* How It Works — With Animated Connecting Beam */}
       <section className="border-y border-border bg-card py-16 md:py-20">
         <div className="container">
           <FadeInUp>
@@ -332,33 +338,49 @@ export function LandingPage() {
             </div>
           </FadeInUp>
 
-          <StaggerContainer className="relative mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {HOW_IT_WORKS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <StaggerItem key={item.step}>
-                  <SpotlightCard className="h-full bg-background/60">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                          <Icon className="h-5 w-5" />
-                        </span>
-                        <span className="font-mono text-xs font-semibold text-muted-foreground">
-                          {item.step}
-                        </span>
-                      </div>
-                      <CardTitle className="pt-3">{item.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {item.description}
-                      </p>
-                    </CardContent>
-                  </SpotlightCard>
-                </StaggerItem>
-              );
-            })}
-          </StaggerContainer>
+          <div className="relative mt-12">
+            {/* Animated horizontal SVG beam connecting the 4 steps on desktop */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[12%] right-[12%] top-11 hidden h-0.5 overflow-hidden bg-border lg:block"
+            >
+              <motion.div
+                initial={{ scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true, amount: 0.4 }}
+                transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full origin-left bg-gradient-to-r from-indigo-500 via-primary to-teal-500"
+              />
+            </div>
+
+            <StaggerContainer className="relative z-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {HOW_IT_WORKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <StaggerItem key={item.step}>
+                    <SpotlightCard className="h-full bg-background/70">
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-4 ring-card">
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-muted-foreground">
+                            {item.step}
+                          </span>
+                        </div>
+                        <CardTitle className="pt-3">{item.title}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          {item.description}
+                        </p>
+                      </CardContent>
+                    </SpotlightCard>
+                  </StaggerItem>
+                );
+              })}
+            </StaggerContainer>
+          </div>
         </div>
       </section>
 
@@ -384,7 +406,7 @@ export function LandingPage() {
         </StaggerContainer>
       </section>
 
-      {/* Free vs Premium Comparison */}
+      {/* Free vs Premium Comparison (with Rotating Beam Border on Premium) */}
       <section className="border-y border-border bg-card py-16 md:py-20">
         <div className="container">
           <FadeInUp>
@@ -431,78 +453,84 @@ export function LandingPage() {
             </StaggerItem>
 
             <StaggerItem>
-              <SpotlightCard className="h-full border-primary/40 ring-1 ring-primary/15">
-                <CardHeader>
-                  <Badge variant="premium" className="w-fit">
-                    Premium Cohorts
-                  </Badge>
-                  <CardTitle className="pt-2 text-xl">Advanced Tracks &amp; Reviews</CardTitle>
-                  <CardDescription>
-                    For students seeking advanced cohort projects, deeper reviews, and career
-                    support.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
-                  <ul className="space-y-2.5 text-sm">
-                    {(freemium?.premium_features || []).map((feat) => (
-                      <li key={feat} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Button asChild className="w-full">
-                    <Link to="/pricing">View Plan Details</Link>
-                  </Button>
-                </CardContent>
-              </SpotlightCard>
+              <div className="premium-beam-wrap h-full shadow-elevated">
+                <div className="relative z-10 flex h-full flex-col rounded-[0.75rem] bg-card">
+                  <CardHeader>
+                    <Badge variant="premium" className="w-fit">
+                      Premium Cohorts
+                    </Badge>
+                    <CardTitle className="pt-2 text-xl">Advanced Tracks &amp; Reviews</CardTitle>
+                    <CardDescription>
+                      For students seeking advanced cohort projects, deeper reviews, and career
+                      support.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-1 flex-col justify-between space-y-5">
+                    <ul className="space-y-2.5 text-sm">
+                      {(freemium?.premium_features || []).map((feat) => (
+                        <li key={feat} className="flex items-start gap-2.5">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Button asChild className="btn-shimmer w-full">
+                      <Link to="/pricing">View Plan Details</Link>
+                    </Button>
+                  </CardContent>
+                </div>
+              </div>
             </StaggerItem>
           </StaggerContainer>
         </div>
       </section>
 
-      {/* Public Certificate Verification Widget */}
-      <section className="container py-16 md:py-20">
+      {/* Public Certificate Verification Showcase + 3D Holographic Card */}
+      <section className="container py-16 md:py-24">
         <FadeInUp>
-          <SpotlightCard className="border-primary/25 bg-gradient-to-br from-card via-card to-accent/50">
-            <CardContent className="grid items-center gap-8 p-6 md:grid-cols-12 md:p-10">
-              <div className="md:col-span-7">
-                <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                  <QrCode className="h-3.5 w-3.5" />
-                  Instant Public Verification
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                <QrCode className="h-3.5 w-3.5" />
+                Instant Public Verification
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Verify an {BRAND.name} Certificate
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Move your cursor over the credential preview to see how every {BRAND.name}{' '}
+                certificate pairs tamper-evident verification IDs with a scannable QR code. Enter
+                any Certificate ID below to check authenticity without exposing private student
+                data.
+              </p>
+
+              <form onSubmit={handleVerifySubmit} className="space-y-2.5 pt-1">
+                <label htmlFor="landing-verify-id" className="block text-xs font-medium">
+                  Certificate or Verification ID
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    id="landing-verify-id"
+                    name="verificationId"
+                    value={verifyInput}
+                    onChange={(e) => setVerifyInput(e.target.value)}
+                    placeholder="e.g. IB-2026-A1B2C3D4E5F6"
+                    autoCorrect="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    className="bg-card font-mono text-sm"
+                  />
+                  <Button type="submit" className="btn-shimmer">
+                    Verify
+                  </Button>
                 </div>
-                <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                  Verify an {BRAND.name} Certificate
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Every certificate issued on {BRAND.name} carries a unique ID and scannable QR
-                  code. Enter a Certificate ID below to confirm authenticity, completion date, and
-                  current status without exposing private student data.
-                </p>
-              </div>
-              <div className="md:col-span-5">
-                <form onSubmit={handleVerifySubmit} className="space-y-3">
-                  <label htmlFor="landing-verify-id" className="block text-xs font-medium">
-                    Certificate or Verification ID
-                  </label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="landing-verify-id"
-                      name="verificationId"
-                      value={verifyInput}
-                      onChange={(e) => setVerifyInput(e.target.value)}
-                      placeholder="e.g. IB-2026-A1B2C3D4E5F6"
-                      autoCorrect="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      className="bg-card font-mono text-sm"
-                    />
-                    <Button type="submit">Verify</Button>
-                  </div>
-                </form>
-              </div>
-            </CardContent>
-          </SpotlightCard>
+              </form>
+            </div>
+
+            <div className="lg:col-span-6">
+              <InteractiveCertificateCard />
+            </div>
+          </div>
         </FadeInUp>
       </section>
 

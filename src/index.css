@@ -59,12 +59,13 @@
   }
 }
 
-/* Refined SaaS architectural dot-grid + soft ambient hero lighting */
+/* Refined SaaS architectural dot-grid + ambient dual-tone radial lighting */
 .surface-grid {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, hsl(239 84% 58% / 0.11), transparent 70%),
+    radial-gradient(ellipse 75% 48% at 50% -8%, hsl(239 84% 58% / 0.14), transparent 72%),
+    radial-gradient(ellipse 45% 35% at 85% 20%, hsl(168 76% 36% / 0.08), transparent 70%),
     radial-gradient(hsl(214 24% 84%) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
+  background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
 .skip-link {
@@ -91,11 +92,63 @@
   animation-play-state: paused;
 }
 
+/* Animated rotating border beam for flagship Premium card */
+@keyframes border-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.premium-beam-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.85rem;
+  padding: 1.5px;
+}
+
+.premium-beam-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 250deg,
+    rgba(79, 70, 229, 0.75) 305deg,
+    rgba(20, 184, 166, 0.75) 340deg,
+    transparent 360deg
+  );
+  animation: border-spin 5.5s linear infinite;
+}
+
+/* Subtle light-sweep hover effect for primary hero CTA */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transition: transform 0.65s ease;
+}
+
+.btn-shimmer:hover::after {
+  transform: translateX(120%) skewX(-20deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-marquee {
+  .animate-marquee,
+  .premium-beam-wrap::before {
     animation: none;
   }
 }

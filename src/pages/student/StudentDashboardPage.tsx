@@ -8,7 +8,6 @@ import {
   FileText,
   Megaphone,
   MessageSquare,
-  Sparkles,
   UserCheck,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -337,7 +336,7 @@ export function StudentDashboardPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <Sparkles className="h-4 w-4 text-primary" />
+                <Compass className="h-4 w-4 text-primary" />
                 Recommended For You
               </h2>
               <p className="text-xs text-muted-foreground">
